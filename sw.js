@@ -6,7 +6,7 @@
    ========================================================= */
 
 // Bei größeren Änderungen die Nummer erhöhen, dann wird der alte Cache entfernt.
-const CACHE_NAME = 'finanzen-v8';
+const CACHE_NAME = 'finanzen-v9';
 
 // Alle Dateien der App – relativ angegeben, damit es auch unter
 // https://name.github.io/repo-name/ funktioniert.

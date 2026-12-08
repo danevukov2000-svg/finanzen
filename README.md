@@ -19,6 +19,17 @@ Sie funktioniert komplett offline. **Alle Daten bleiben auf deinem Gerät** (im 
 | `manifest.json` | Steckbrief der App: Name, Icon, Farben, „wie eine echte App öffnen“. |
 | `icons/` | Die App-Icons (PNG für das iPhone, SVG für Browser). |
 
+## Layout dichter oder luftiger machen
+
+Ganz oben in `styles.css` stehen zwei Regler:
+
+```css
+--density: 1;      /* Abstände und Zeilenhöhen: 0.85 = dichter, 1.15 = luftiger */
+--font-scale: 1;   /* Schriftgrößen: 0.95 = kleiner, 1.1 = größer */
+```
+
+Tippflächen bleiben dabei immer mindestens 44 px hoch.
+
 ## Lokal ausprobieren
 
 Ein Service Worker funktioniert nur über `http://localhost` oder `https://`, nicht per Doppelklick auf die Datei.

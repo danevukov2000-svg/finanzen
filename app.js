@@ -571,7 +571,13 @@ function accountItem(account, total, color) {
       text: signedEuro(isLiability ? -total : total),
     }),
   );
-  return el('div', { class: 'account' }, head, historySection(account));
+  return el('div', { class: 'account', 'data-id': account.id }, head, historySection(account));
+}
+
+// Holt einen gerade aufgeklappten Bereich ins Bild (scrollt nur den Listenbereich, nie die Seite)
+function revealItem(id) {
+  const node = document.querySelector(`[data-id="${CSS.escape(id)}"]`);
+  if (node) node.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 
 /* =========================================================
@@ -590,7 +596,9 @@ function collapsibleList({ label, count, isOpen, onToggle, body }) {
   const toggle = el('button', { class: 'history-toggle', type: 'button', 'aria-expanded': String(isOpen), onclick: onToggle },
     el('span', { class: 'chev', 'aria-hidden': 'true' }),
     el('span', { text: label }),
-    count ? el('span', { class: 'count', text: `${count} ${count === 1 ? 'Eintrag' : 'Einträge'}` }) : null,
+    // Anzahl als kleine Zahl; das Wort "Einträge" nur für Bildschirmleser
+    count ? el('span', { class: 'count' }, String(count),
+      el('span', { class: 'sr-only', text: count === 1 ? ' Eintrag' : ' Einträge' })) : null,
   );
   if (!isOpen) return el('div', { class: 'history-wrap' }, toggle);
   return el('div', { class: 'history-wrap open' }, toggle, el('div', { class: 'history' }, body()));
@@ -702,6 +710,7 @@ function historySection(account) {
       else state.openHistory.add(account.id);
       state.editingHistory = null;
       renderWealth();
+      if (!isOpen) revealItem(account.id);
     },
     body: () => {
       const rows = [...account.history].sort(byNewest).map((item) =>   // neueste oben
@@ -786,6 +795,9 @@ function renderWealth() {
   netEl.classList.toggle('negative', net < 0);
   $('#assets-total').textContent = signedEuro(assetSum);
   $('#liabilities-total').textContent = signedEuro(liabilitySum);
+  // Summen auch direkt in den Abschnitts-Überschriften
+  $('#assets-head-sum').textContent = signedEuro(assetSum);
+  $('#liabilities-head-sum').textContent = signedEuro(liabilitySum);
 
   // Zwei Balken: der größere Betrag füllt die ganze Breite, der andere im Verhältnis dazu
   const biggest = Math.max(assetSum, liabilitySum, 0);
@@ -1072,8 +1084,9 @@ function expenseSub(expense) {
 
 // Eine Kategorie als Karte: Name, noch übrig, Balken und die aufklappbaren Ausgaben
 function budgetCategoryCard(category, expenses, key) {
+  // Beim Bearbeiten von Name/Budget nimmt die Karte die volle Breite ein
   if (state.editingCategory === category.id) {
-    return el('div', { class: 'card budget-cat' }, categoryForm(category));
+    return el('div', { class: 'card budget-cat open' }, categoryForm(category));
   }
   const spent = expenses.reduce((s, x) => s + x.amount, 0);
   const left = category.budget - spent;
@@ -1081,22 +1094,34 @@ function budgetCategoryCard(category, expenses, key) {
   let meta;
   if (category.budget > 0) meta = `${formatEuro(spent)} von ${formatEuro(category.budget)} ausgegeben`;
   else if (spent > 0) meta = `${formatEuro(spent)} ausgegeben · kein Budget festgelegt`;
-  else meta = 'Noch kein Budget – antippen zum Festlegen';
+  else meta = 'Noch kein Budget festgelegt';
+
+  // Antippen der Kategorie klappt die Ausgabenliste auf und zu
+  const isOpen = state.openBudget.has(category.id);
+  const toggle = () => {
+    if (state.openBudget.has(category.id)) state.openBudget.delete(category.id);
+    else state.openBudget.add(category.id);
+    state.editingExpense = null;
+    renderBudget();
+    if (state.openBudget.has(category.id)) revealItem(category.id);
+  };
+  const editCategory = () => {
+    state.editingCategory = category.id;
+    state.editingExpense = null;
+    renderBudget();
+    focusEntryInput('cat-name');
+  };
 
   const head = el('button', {
-    class: 'budget-cat-head', type: 'button',
-    'aria-label': `${category.name} bearbeiten`,
-    onclick: () => {
-      state.editingCategory = category.id;
-      state.editingExpense = null;
-      renderBudget();
-      focusEntryInput('cat-name');
-    },
+    class: 'budget-cat-head', type: 'button', 'aria-expanded': String(isOpen), onclick: toggle,
   },
     el('span', { class: 'budget-cat-top' },
       el('span', { class: 'budget-cat-name', text: category.name }),
-      el('span', { class: `budget-cat-left ${status}` },
-        el('strong', { text: signedEuro(left) }), el('small', { text: 'übrig' }))),
+      expenses.length ? el('span', { class: 'count', text: String(expenses.length) }) : null,
+      el('span', { class: 'chev', 'aria-hidden': 'true' })),
+    el('span', { class: `budget-cat-left ${status}` },
+      el('strong', { text: signedEuro(left) }),
+      el('small', { text: `übrig von ${formatEuro(category.budget)}` })),
     progressBar(spent, category.budget),
     el('span', { class: 'budget-cat-meta' },
       el('span', { text: meta }),
@@ -1109,13 +1134,8 @@ function budgetCategoryCard(category, expenses, key) {
   const list = collapsibleList({
     label: 'Ausgaben',
     count: expenses.length,
-    isOpen: state.openBudget.has(category.id),
-    onToggle: () => {
-      if (state.openBudget.has(category.id)) state.openBudget.delete(category.id);
-      else state.openBudget.add(category.id);
-      state.editingExpense = null;
-      renderBudget();
-    },
+    isOpen,
+    onToggle: toggle,
     body: () => {
       const rows = [...expenses].sort(byNewest).map((x) =>
         editing && editing.itemId === x.id
@@ -1136,6 +1156,8 @@ function budgetCategoryCard(category, expenses, key) {
             },
           }));
       return [
+        el('div', { class: 'cat-tools' },
+          el('button', { type: 'button', class: 'link-btn', onclick: editCategory }, 'Name & Budget bearbeiten')),
         quickEntryForm({
           focusKey: `cat-${category.id}`,
           notePlaceholder: 'Notiz, z. B. Billa Wocheneinkauf',
@@ -1149,7 +1171,7 @@ function budgetCategoryCard(category, expenses, key) {
     },
   });
 
-  return el('div', { class: 'card budget-cat' }, head, list);
+  return el('div', { class: `card budget-cat${isOpen ? ' open' : ''}`, 'data-id': category.id }, head, list);
 }
 
 function renderBudget() {
@@ -1679,6 +1701,13 @@ $('#import-file').addEventListener('change', (e) => {
   e.target.value = ''; // dieselbe Datei später erneut wählbar
 });
 $('#clear-btn').addEventListener('click', clearAll);
+
+// Vermögen: "Verteilung" auf- und zuklappen
+$('#dist-toggle').addEventListener('click', () => {
+  const legend = $('#wealth-legend');
+  legend.hidden = !legend.hidden;
+  $('#dist-toggle').setAttribute('aria-expanded', String(!legend.hidden));
+});
 
 // Falls die App in einem zweiten Tab geändert wurde
 window.addEventListener('storage', (e) => {

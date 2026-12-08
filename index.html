@@ -93,11 +93,19 @@
     </section>
 
     <!-- ===== Ansicht: Vermögen (Startseite – was ich besitze und was ich schulde) ===== -->
-    <section class="view" id="view-wealth">
-      <div class="card balance-card">
-        <p class="label">Gesamtvermögen</p>
-        <p class="balance" id="networth-value">0,00 €</p>
-        <p class="muted small">Vermögenswerte minus Schulden</p>
+    <section class="view fill" id="view-wealth">
+      <!-- Kopf: Gesamtvermögen, Mini-Kreisdiagramm, zwei dünne Balken -->
+      <div class="card summary-card">
+        <div class="summary-top">
+          <div class="summary-main">
+            <p class="label">Gesamtvermögen</p>
+            <p class="balance" id="networth-value">0,00 €</p>
+          </div>
+          <div class="mini-donut" aria-hidden="true">
+            <svg class="donut" id="wealth-donut" viewBox="0 0 42 42"></svg>
+            <strong class="sr-only" id="wealth-donut-total">0,00 €</strong>
+          </div>
+        </div>
 
         <!-- Zwei Balken: Vermögenswerte und Schulden im Vergleich -->
         <div class="compare">
@@ -118,56 +126,63 @@
         </div>
       </div>
 
-      <div class="section-head">
-        <h2>Vermögenswerte <span class="head-hint">Assets</span></h2>
-        <button type="button" class="link-btn" id="add-asset">Hinzufügen</button>
-      </div>
-      <div class="card list" id="asset-list"></div>
-
-      <div class="section-head">
-        <h2>Schulden <span class="head-hint">Liabilities</span></h2>
-        <button type="button" class="link-btn" id="add-liability">Hinzufügen</button>
-      </div>
-      <div class="card list" id="liability-list"></div>
-
-      <div class="card">
-        <h2 class="card-title">Verteilung</h2>
-        <div class="donut-wrap">
-          <svg class="donut" id="wealth-donut" viewBox="0 0 42 42" aria-hidden="true"></svg>
-          <div class="donut-center">
-            <span class="label">Gesamt</span>
-            <strong id="wealth-donut-total">0,00 €</strong>
-          </div>
+      <!-- Nur dieser Bereich scrollt (wenn etwas aufgeklappt ist) -->
+      <div class="scroll-area">
+        <div class="section-head">
+          <h2>Vermögenswerte <span class="head-hint">Assets</span></h2>
+          <span class="head-sum income" id="assets-head-sum"></span>
+          <button type="button" class="link-btn add-small" id="add-asset" aria-label="Vermögenswert hinzufügen">+ Neu</button>
         </div>
-        <div id="wealth-legend"></div>
+        <div class="card list" id="asset-list"></div>
+
+        <div class="section-head">
+          <h2>Schulden <span class="head-hint">Liabilities</span></h2>
+          <span class="head-sum expense" id="liabilities-head-sum"></span>
+          <button type="button" class="link-btn add-small" id="add-liability" aria-label="Schuld hinzufügen">+ Neu</button>
+        </div>
+        <div class="card list" id="liability-list"></div>
+
+        <!-- Verteilung im Detail: aufklappbar -->
+        <div class="card dist-card">
+          <button type="button" class="dist-toggle" id="dist-toggle" aria-expanded="false" aria-controls="wealth-legend">
+            <span>Verteilung</span>
+            <span class="chev" aria-hidden="true"></span>
+          </button>
+          <div class="dist-body" id="wealth-legend" hidden></div>
+        </div>
       </div>
     </section>
 
     <!-- ===== Ansicht: Budget (Monat für Monat) ===== -->
-    <section class="view" id="view-budget" hidden>
+    <section class="view fill" id="view-budget" hidden>
       <div id="budget-empty" hidden></div>
 
-      <div class="card balance-card" id="budget-summary">
-        <p class="label">Noch übrig</p>
-        <p class="balance budget-left" id="budget-left">0,00 €</p>
-        <div id="budget-bar-wrap"></div>
-        <div class="budget-figures">
-          <div><span class="label">Gesamtbudget</span><strong id="budget-total">0,00 €</strong></div>
-          <div><span class="label">Ausgegeben</span><strong id="budget-spent">0,00 €</strong></div>
-          <div><span class="label">Verbraucht</span><strong id="budget-pct">–</strong></div>
+      <!-- Kennzahlen in einer Zeile, darunter ein dünner Gesamtbalken -->
+      <div class="card summary-card" id="budget-summary">
+        <div class="kpis">
+          <div class="kpi"><span class="label">Budget</span><strong id="budget-total">0,00 €</strong></div>
+          <div class="kpi"><span class="label">Ausgegeben</span><strong id="budget-spent">0,00 €</strong></div>
+          <div class="kpi kpi-main"><span class="label">Übrig</span><strong class="balance budget-left" id="budget-left">0,00 €</strong></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-row-bar" id="budget-bar-wrap"></div>
+          <span class="bar-pct" id="budget-pct">–</span>
         </div>
         <p class="budget-warning" id="budget-warning" role="status" hidden></p>
         <p class="muted small budget-note" id="budget-note" hidden></p>
       </div>
 
+      <!-- Der runde Plus-Knopf übernimmt "Ausgabe hinzufügen"; dieser Knopf bleibt nur für die Logik im Hintergrund -->
       <button type="button" class="btn primary big-add" id="add-expense-btn">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
         Ausgabe hinzufügen
       </button>
 
-      <div class="budget-cats" id="budget-categories"></div>
-
-      <button type="button" class="btn" id="add-category-btn">+ Kategorie hinzufügen</button>
+      <!-- Nur dieser Bereich scrollt (wenn etwas aufgeklappt ist) -->
+      <div class="scroll-area">
+        <div class="budget-cats" id="budget-categories"></div>
+        <button type="button" class="btn add-cat" id="add-category-btn">+ Kategorie hinzufügen</button>
+      </div>
     </section>
 
     <!-- ===== Ansicht: Einstellungen / Backup ===== -->
