@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <!-- viewport-fit=cover: Die App darf bis unter die "Notch" und den Home-Balken reichen.
+       Wir halten Inhalte mit env(safe-area-inset-*) im CSS davon fern. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Finanzen</title>
+  <meta name="description" content="Einnahmen und Ausgaben erfassen – komplett offline, alle Daten bleiben auf dem Gerät.">
+
+  <!-- Farbe der Browser-Leiste (hell/dunkel) -->
+  <meta name="theme-color" content="#000000">
+
+  <!-- iPhone: als eigenständige App starten, wenn sie über "Zum Home-Bildschirm" installiert wurde -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Finanzen">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- ===== Kopfzeile mit Titel und Monatsauswahl ===== -->
+  <header class="appbar">
+    <h1 id="view-title">Vermögen</h1>
+    <div class="month-switch" id="month-switch">
+      <button type="button" class="icon-btn" id="month-prev" aria-label="Vorheriger Monat">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <button type="button" class="month-label" id="month-label" title="Zum aktuellen Monat">Dezember 2026</button>
+      <button type="button" class="icon-btn" id="month-next" aria-label="Nächster Monat">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ===== Ansicht: Liste aller Einträge ===== -->
+    <section class="view" id="view-list" hidden>
+      <!-- Einnahmen und Ausgaben des gewählten Monats -->
+      <div id="month-summary">
+        <div class="tiles">
+          <div class="card tile">
+            <p class="label">Einnahmen</p>
+            <p class="tile-value income" id="month-income">0,00 €</p>
+          </div>
+          <div class="card tile">
+            <p class="label">Ausgaben</p>
+            <p class="tile-value expense" id="month-expense">0,00 €</p>
+          </div>
+        </div>
+        <p class="month-diff" id="month-diff"></p>
+      </div>
+
+      <div class="segmented" role="group" aria-label="Filter">
+        <button type="button" data-filter="all" class="active">Alle</button>
+        <button type="button" data-filter="income">Einnahmen</button>
+        <button type="button" data-filter="expense">Ausgaben</button>
+      </div>
+      <label class="switch-row">
+        <span>Alle Monate anzeigen</span>
+        <input type="checkbox" id="all-months" class="switch">
+      </label>
+      <p class="list-summary" id="list-summary"></p>
+      <div id="entry-groups"></div>
+    </section>
+
+    <!-- ===== Ansicht: Auswertung ===== -->
+    <section class="view" id="view-stats" hidden>
+      <div class="card">
+        <h2 class="card-title">Ausgaben nach Kategorie</h2>
+        <div class="donut-wrap" id="donut-wrap">
+          <svg class="donut" id="donut" viewBox="0 0 42 42" aria-hidden="true"></svg>
+          <div class="donut-center">
+            <span class="label">Gesamt</span>
+            <strong id="donut-total">0,00 €</strong>
+          </div>
+        </div>
+        <div id="category-bars"></div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">Letzte 6 Monate</h2>
+        <svg class="trend" id="trend" viewBox="0 0 320 170" role="img" aria-label="Einnahmen und Ausgaben der letzten sechs Monate"></svg>
+        <div class="legend">
+          <span><i class="dot income-bg"></i>Einnahmen</span>
+          <span><i class="dot expense-bg"></i>Ausgaben</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Ansicht: Vermögen (Startseite – was ich besitze und was ich schulde) ===== -->
+    <section class="view" id="view-wealth">
+      <div class="card balance-card">
+        <p class="label">Gesamtvermögen</p>
+        <p class="balance" id="networth-value">0,00 €</p>
+        <p class="muted small">Vermögenswerte minus Schulden</p>
+
+        <!-- Zwei Balken: Vermögenswerte und Schulden im Vergleich -->
+        <div class="compare">
+          <div class="compare-row">
+            <div class="compare-line">
+              <span>Vermögenswerte</span>
+              <strong class="income" id="assets-total">0,00 €</strong>
+            </div>
+            <div class="compare-bar"><span class="income-bg" id="assets-bar"></span></div>
+          </div>
+          <div class="compare-row">
+            <div class="compare-line">
+              <span>Schulden</span>
+              <strong class="expense" id="liabilities-total">0,00 €</strong>
+            </div>
+            <div class="compare-bar"><span class="expense-bg" id="liabilities-bar"></span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-head">
+        <h2>Vermögenswerte <span class="head-hint">Assets</span></h2>
+        <button type="button" class="link-btn" id="add-asset">Hinzufügen</button>
+      </div>
+      <div class="card list" id="asset-list"></div>
+
+      <div class="section-head">
+        <h2>Schulden <span class="head-hint">Liabilities</span></h2>
+        <button type="button" class="link-btn" id="add-liability">Hinzufügen</button>
+      </div>
+      <div class="card list" id="liability-list"></div>
+
+      <div class="card">
+        <h2 class="card-title">Verteilung</h2>
+        <div class="donut-wrap">
+          <svg class="donut" id="wealth-donut" viewBox="0 0 42 42" aria-hidden="true"></svg>
+          <div class="donut-center">
+            <span class="label">Gesamt</span>
+            <strong id="wealth-donut-total">0,00 €</strong>
+          </div>
+        </div>
+        <div id="wealth-legend"></div>
+      </div>
+    </section>
+
+    <!-- ===== Ansicht: Budget (Monat für Monat) ===== -->
+    <section class="view" id="view-budget" hidden>
+      <div id="budget-empty" hidden></div>
+
+      <div class="card balance-card" id="budget-summary">
+        <p class="label">Noch übrig</p>
+        <p class="balance budget-left" id="budget-left">0,00 €</p>
+        <div id="budget-bar-wrap"></div>
+        <div class="budget-figures">
+          <div><span class="label">Gesamtbudget</span><strong id="budget-total">0,00 €</strong></div>
+          <div><span class="label">Ausgegeben</span><strong id="budget-spent">0,00 €</strong></div>
+          <div><span class="label">Verbraucht</span><strong id="budget-pct">–</strong></div>
+        </div>
+        <p class="budget-warning" id="budget-warning" role="status" hidden></p>
+        <p class="muted small budget-note" id="budget-note" hidden></p>
+      </div>
+
+      <button type="button" class="btn primary big-add" id="add-expense-btn">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        Ausgabe hinzufügen
+      </button>
+
+      <div class="budget-cats" id="budget-categories"></div>
+
+      <button type="button" class="btn" id="add-category-btn">+ Kategorie hinzufügen</button>
+    </section>
+
+    <!-- ===== Ansicht: Einstellungen / Backup ===== -->
+    <section class="view" id="view-settings" hidden>
+      <div class="card install-hint" id="install-hint" hidden>
+        <h2 class="card-title">App auf dem iPhone installieren</h2>
+        <p>Tippe in Safari unten auf <strong>Teilen</strong> (Quadrat mit Pfeil) und dann auf <strong>„Zum Home-Bildschirm“</strong>.</p>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">Backup</h2>
+        <p class="muted">Deine Daten liegen nur auf diesem Gerät. Erstelle regelmäßig ein Backup, z.&nbsp;B. in der Dateien-App oder iCloud Drive.</p>
+        <button type="button" class="btn primary" id="export-btn">Backup exportieren (JSON)</button>
+        <label class="btn" for="import-file">Backup importieren</label>
+        <input type="file" id="import-file" accept=".json,application/json" hidden>
+        <p class="muted small">Das Backup enthält deine Einträge und dein Vermögen. Beim Import wird alles aus der Datei hinzugefügt, was es schon gibt, wird nicht doppelt angelegt.</p>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">Daten</h2>
+        <p class="muted" id="data-info"></p>
+        <button type="button" class="btn danger" id="clear-btn">Alle Daten löschen</button>
+      </div>
+
+      <p class="muted small center">Finanzen · Version <span id="app-version"></span> · funktioniert offline</p>
+    </section>
+  </main>
+
+  <!-- ===== Runder Plus-Knopf ===== -->
+  <button type="button" class="fab" id="add-btn" aria-label="Neuer Eintrag">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+  </button>
+
+  <!-- ===== Untere Navigationsleiste ===== -->
+  <nav class="tabbar" aria-label="Navigation">
+    <button type="button" data-view="wealth" class="active">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a1 1 0 0 1-1-1V7z"/><path d="M4 7l11-3v3"/><path d="M16 13.5h.01"/></svg>
+      <span>Vermögen</span>
+    </button>
+    <button type="button" data-view="budget">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M4 9h16"/><path d="M8 13h3M8 16h6"/><path d="M15 13.5l1.2 1.2 2.3-2.4"/></svg>
+      <span>Budget</span>
+    </button>
+    <button type="button" data-view="list">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>
+      <span>Einträge</span>
+    </button>
+    <button type="button" data-view="stats">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg>
+      <span>Auswertung</span>
+    </button>
+    <button type="button" data-view="settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg>
+      <span>Backup</span>
+    </button>
+  </nav>
+
+  <!-- ===== Formular zum Hinzufügen / Bearbeiten (erscheint von unten) ===== -->
+  <dialog class="sheet" id="editor">
+    <form id="entry-form" novalidate>
+      <div class="sheet-head">
+        <button type="button" class="link-btn" id="cancel-btn">Abbrechen</button>
+        <h2 id="editor-title">Neuer Eintrag</h2>
+        <button type="submit" class="link-btn strong">Sichern</button>
+      </div>
+
+      <div class="segmented type-switch" role="radiogroup" aria-label="Art">
+        <label><input type="radio" name="type" value="expense" checked><span>Ausgabe</span></label>
+        <label><input type="radio" name="type" value="income"><span>Einnahme</span></label>
+      </div>
+
+      <label class="field">
+        <span class="label">Betrag in €</span>
+        <input type="text" id="amount" name="amount" inputmode="decimal" autocomplete="off" placeholder="0,00" class="amount-input">
+      </label>
+
+      <fieldset class="field">
+        <legend class="label">Kategorie</legend>
+        <div class="category-grid" id="category-grid"></div>
+      </fieldset>
+
+      <label class="field">
+        <span class="label">Datum</span>
+        <input type="date" id="date" name="date">
+      </label>
+
+      <label class="field">
+        <span class="label">Notiz (optional)</span>
+        <input type="text" id="note" name="note" maxlength="200" placeholder="z. B. Wocheneinkauf">
+      </label>
+
+      <p class="form-error" id="form-error" role="alert" hidden></p>
+
+      <button type="submit" class="btn primary">Speichern</button>
+      <button type="button" class="btn danger" id="delete-btn" hidden>Eintrag löschen</button>
+    </form>
+  </dialog>
+
+  <!-- ===== Formular für Vermögenswerte und Schulden ===== -->
+  <dialog class="sheet" id="account-editor">
+    <form id="account-form" novalidate>
+      <div class="sheet-head">
+        <button type="button" class="link-btn" id="account-cancel-btn">Abbrechen</button>
+        <h2 id="account-editor-title">Neuer Vermögenswert</h2>
+        <button type="submit" class="link-btn strong">Sichern</button>
+      </div>
+
+      <div class="segmented type-switch" role="radiogroup" aria-label="Art">
+        <label><input type="radio" name="kind" value="asset" checked><span>Vermögenswert</span></label>
+        <label><input type="radio" name="kind" value="liability"><span>Schuld</span></label>
+      </div>
+
+      <label class="field">
+        <span class="label">Bezeichnung</span>
+        <input type="text" id="account-name" name="name" maxlength="60" autocomplete="off" placeholder="z. B. Bargeld zu Hause">
+      </label>
+
+      <label class="field">
+        <span class="label" id="account-amount-label">Betrag in €</span>
+        <input type="text" id="account-amount" name="amount" inputmode="decimal" autocomplete="off" placeholder="0,00" class="amount-input">
+        <span class="muted small" id="account-amount-hint" hidden></span>
+      </label>
+
+      <fieldset class="field">
+        <legend class="label">Art</legend>
+        <div class="category-grid" id="account-type-grid"></div>
+      </fieldset>
+
+      <p class="form-error" id="account-error" role="alert" hidden></p>
+
+      <button type="submit" class="btn primary">Speichern</button>
+      <button type="button" class="btn danger" id="account-delete-btn" hidden>Löschen</button>
+    </form>
+  </dialog>
+
+  <!-- ===== Schnell eine Ausgabe ins Budget eintragen ===== -->
+  <dialog class="sheet" id="expense-editor">
+    <form id="expense-form" novalidate>
+      <div class="sheet-head">
+        <button type="button" class="link-btn" id="expense-cancel-btn">Abbrechen</button>
+        <h2>Neue Ausgabe</h2>
+        <button type="submit" class="link-btn strong">Sichern</button>
+      </div>
+      <p class="muted small center">Budget <span id="expense-month"></span></p>
+
+      <label class="field">
+        <span class="label">Betrag in €</span>
+        <input type="text" id="expense-amount" inputmode="decimal" autocomplete="off" placeholder="0,00" class="amount-input">
+      </label>
+
+      <fieldset class="field">
+        <legend class="label">Kategorie</legend>
+        <div class="chip-grid" id="expense-category-grid"></div>
+      </fieldset>
+
+      <label class="field">
+        <span class="label">Notiz (optional)</span>
+        <input type="text" id="expense-note" maxlength="200" autocomplete="off" placeholder="z. B. Billa Wocheneinkauf">
+      </label>
+
+      <label class="field">
+        <span class="label">Datum</span>
+        <input type="date" id="expense-date">
+      </label>
+
+      <label class="field" id="expense-account-field">
+        <span class="label">Von Vermögenswert abziehen (optional)</span>
+        <select id="expense-account"></select>
+        <span class="muted small">Dann entsteht dort automatisch ein Eintrag im Verlauf.</span>
+      </label>
+
+      <p class="form-error" id="expense-error" role="alert" hidden></p>
+
+      <button type="submit" class="btn primary">Speichern</button>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
