@@ -745,7 +745,7 @@ button.hist-row:active { background: var(--soft); }
 
 .field { display: flex; flex-direction: column; gap: var(--sp-1); border: 0; margin: 0; padding: 0; min-width: 0; }
 .field legend { padding: 0; margin-bottom: var(--sp-1); }
-.field input[type="text"], .field input[type="date"] {
+.field input[type="text"], .field input[type="date"], .field input[type="password"] {
   width: 100%;
   min-height: calc(var(--tap) + 4px);
   padding: 0 var(--sp-3);
@@ -797,6 +797,47 @@ button.hist-row:active { background: var(--soft); }
 }
 
 .form-error { color: var(--danger); font-size: var(--fs-sm); font-weight: 700; }
+
+/* ---------- Screenshots einlesen ---------- */
+.btn.scan-btn { margin-top: 0; min-height: var(--tap); gap: var(--sp-2); font-size: var(--fs-body); border-color: var(--accent-fg); color: var(--accent-fg); }
+.scan-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.card a { color: var(--accent-fg); font-weight: 700; }
+
+.scan-loading, .scan-message { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); padding: var(--sp-4) 0; text-align: center; }
+.scan-message .btn { margin-top: var(--sp-2); }
+.spinner {
+  width: 32px; height: 32px;
+  border: 3px solid var(--line-strong); border-top-color: var(--accent-fg); border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.scan-summary { font-size: var(--fs-sm); color: var(--muted); font-weight: 600; }
+.scan-summary strong { color: var(--text); font-variant-numeric: tabular-nums; }
+
+.scan-results { display: flex; flex-direction: column; gap: var(--sp-2); }
+.scan-row {
+  display: grid; grid-template-columns: var(--tap) 1fr; align-items: start;
+  padding: var(--sp-2) var(--sp-3) var(--sp-2) 0;
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+}
+.scan-row.off .scan-fields { opacity: 0.45; }
+.scan-check { display: grid; place-items: center; min-height: var(--tap); cursor: pointer; }
+.scan-check input { width: 22px; height: 22px; accent-color: var(--accent); }
+.scan-fields { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; }
+.scan-line { display: grid; grid-template-columns: 1fr 7.5em; gap: var(--sp-2); }
+.scan-fields input, .scan-fields select {
+  width: 100%; min-width: 0; min-height: var(--tap);
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--line-strong); border-radius: var(--radius-ctrl);
+  background: var(--bg);
+  font-size: var(--fs-input);
+  -webkit-appearance: none; appearance: none;
+}
+.scan-fields select { -webkit-appearance: menulist; appearance: auto; }
+.scan-fields input[type="date"] { display: block; text-align: left; }
+.scan-fields input:focus, .scan-fields select:focus { outline: 2px solid var(--accent-fg); outline-offset: -2px; border-color: transparent; }
+.scan-amount { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+.scan-dup { font-size: var(--fs-xs); font-weight: 700; color: var(--warn, #f59e0b); }
 
 /* ---------- Kurze Meldung ---------- */
 .toast {

@@ -180,6 +180,12 @@
 
       <!-- Nur dieser Bereich scrollt (wenn etwas aufgeklappt ist) -->
       <div class="scroll-area">
+        <!-- Screenshots vom Bankverlauf einlesen (Claude liest sie aus) -->
+        <button type="button" class="btn scan-btn" id="scan-btn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+          Screenshots einlesen
+        </button>
+        <input type="file" id="scan-file" accept="image/*" multiple hidden>
         <div class="budget-cats" id="budget-categories"></div>
         <button type="button" class="btn add-cat" id="add-category-btn">+ Kategorie hinzufügen</button>
       </div>
@@ -199,6 +205,18 @@
         <label class="btn" for="import-file">Backup importieren</label>
         <input type="file" id="import-file" accept=".json,application/json" hidden>
         <p class="muted small">Das Backup enthält deine Einträge und dein Vermögen. Beim Import wird alles aus der Datei hinzugefügt, was es schon gibt, wird nicht doppelt angelegt.</p>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">Screenshot-Import (Claude)</h2>
+        <p class="muted" id="claude-status"></p>
+        <label class="field">
+          <span class="label">API-Schlüssel</span>
+          <input type="password" id="claude-key" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-…">
+        </label>
+        <button type="button" class="btn primary" id="claude-save">Schlüssel speichern</button>
+        <button type="button" class="btn danger" id="claude-remove">Schlüssel löschen</button>
+        <p class="muted small">Den Schlüssel erstellst du in der <a href="https://console.anthropic.com/" target="_blank" rel="noopener">Anthropic Console</a>. Setz dort am besten ein monatliches Ausgabenlimit. Der Schlüssel bleibt nur auf diesem Gerät und ist nicht im Backup enthalten. Beim Einlesen gehen nur die ausgewählten Screenshots verschlüsselt an Anthropic.</p>
       </div>
 
       <div class="card">
@@ -319,6 +337,28 @@
   </dialog>
 
   <!-- ===== Schnell eine Ausgabe ins Budget eintragen ===== -->
+  <!-- ===== Screenshots einlesen: erkannte Ausgaben prüfen und übernehmen ===== -->
+  <dialog class="sheet" id="scan-dialog">
+    <form id="scan-form" novalidate>
+      <div class="sheet-head">
+        <button type="button" class="link-btn" id="scan-cancel-btn">Abbrechen</button>
+        <h2>Screenshots einlesen</h2>
+        <button type="submit" class="link-btn strong" id="scan-save-top">Übernehmen</button>
+      </div>
+      <div class="scan-status" id="scan-status" role="status"></div>
+      <div class="scan-results" id="scan-results"></div>
+
+      <label class="field" id="scan-account-field">
+        <span class="label">Von Vermögenswert abziehen (optional)</span>
+        <select id="scan-account"></select>
+        <span class="muted small">Dann entsteht dort für jede Ausgabe ein Eintrag im Verlauf.</span>
+      </label>
+
+      <p class="form-error" id="scan-error" role="alert" hidden></p>
+      <button type="submit" class="btn primary" id="scan-save">Übernehmen</button>
+    </form>
+  </dialog>
+
   <dialog class="sheet" id="expense-editor">
     <form id="expense-form" novalidate>
       <div class="sheet-head">

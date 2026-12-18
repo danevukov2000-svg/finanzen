@@ -7,6 +7,7 @@ Unter **Budget** planst du jeden Monat: Kategorien mit Monatsbudget, Ausgaben ei
 wie viel noch übrig ist. Neue Monate übernehmen automatisch die Kategorien und Budgets des Vormonats.
 Unter **Einträge** erfasst du Einnahmen und Ausgaben und siehst die Summen des Monats.
 Sie funktioniert komplett offline. **Alle Daten bleiben auf deinem Gerät** (im `localStorage` des Browsers).
+Neu: Bank-Screenshots können mit Claude ausgelesen und ins Budget übernommen werden (braucht dafür kurz Internet, siehe unten).
 
 ## Dateien
 
@@ -59,6 +60,22 @@ Dann im Browser `http://localhost:8765` öffnen.
 2. Unten auf **Teilen** tippen (Quadrat mit Pfeil nach oben).
 3. **„Zum Home-Bildschirm“** wählen → **Hinzufügen**.
 4. Die App einmal über das neue Icon öffnen – ab dann läuft sie auch im Flugmodus.
+
+## Screenshots vom Bankverlauf einlesen (Claude)
+
+Im Tab **Budget** liest der Knopf **„Screenshots einlesen“** Bank-Screenshots mit Claude aus und trägt die Ausgaben ins Budget ein.
+
+1. Einmalig: In der [Anthropic Console](https://console.anthropic.com/) ein Konto anlegen, etwas Guthaben aufladen, ein **monatliches Ausgabenlimit** setzen (z. B. 5 €) und einen **API-Schlüssel** erstellen.
+2. In der App im Tab **Backup** unter „Screenshot-Import (Claude)“ den Schlüssel einfügen und speichern.
+3. Im Tab **Budget** auf „Screenshots einlesen“ tippen und bis zu 10 Screenshots auswählen.
+4. Claude liest Datum, Betrag und Händler und schlägt eine Kategorie vor. Du prüfst die Liste, änderst, was nicht passt, und tippst auf **„Übernehmen“**.
+   Was es schon im Budget gibt oder doppelt in den Screenshots steht, ist nicht vorausgewählt. Optional kannst du alle Ausgaben von einem Vermögenswert abziehen lassen.
+
+Gut zu wissen:
+- Nur dieser Schritt braucht Internet. Die ausgewählten Screenshots gehen dabei verschlüsselt an Anthropic. Alles andere bleibt auf dem Gerät.
+- Der Schlüssel liegt nur auf deinem Gerät und ist **nicht** im Backup enthalten. Du kannst ihn in der App und in der Console jederzeit löschen.
+- Tipp: Schneide Namen, IBAN und Kontostand vorher ab. Für die Auswertung reichen die Buchungszeilen.
+- Kosten: grob ein paar Cent pro Screenshot (Modell Claude Opus 5.5).
 
 ## Wichtig zu deinen Daten
 
