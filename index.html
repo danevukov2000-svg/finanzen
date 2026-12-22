@@ -9,7 +9,7 @@
   <meta name="description" content="Einnahmen und Ausgaben erfassen – komplett offline, alle Daten bleiben auf dem Gerät.">
 
   <!-- Farbe der Browser-Leiste (hell/dunkel) -->
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#090c13">
 
   <!-- iPhone: als eigenständige App starten, wenn sie über "Zum Home-Bildschirm" installiert wurde -->
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -94,16 +94,12 @@
 
     <!-- ===== Ansicht: Vermögen (Startseite – was ich besitze und was ich schulde) ===== -->
     <section class="view fill" id="view-wealth">
-      <!-- Kopf: Gesamtvermögen, Mini-Kreisdiagramm, zwei dünne Balken -->
+      <!-- Hauptkarte: Gesamtvermögen und zwei Balken -->
       <div class="card summary-card">
         <div class="summary-top">
           <div class="summary-main">
             <p class="label">Gesamtvermögen</p>
             <p class="balance" id="networth-value">0,00 €</p>
-          </div>
-          <div class="mini-donut" aria-hidden="true">
-            <svg class="donut" id="wealth-donut" viewBox="0 0 42 42"></svg>
-            <strong class="sr-only" id="wealth-donut-total">0,00 €</strong>
           </div>
         </div>
 
@@ -112,16 +108,16 @@
           <div class="compare-row">
             <div class="compare-line">
               <span>Vermögenswerte</span>
-              <strong class="income" id="assets-total">0,00 €</strong>
+              <strong id="assets-total">0,00 €</strong>
             </div>
-            <div class="compare-bar"><span class="income-bg" id="assets-bar"></span></div>
+            <div class="compare-bar"><span class="bar-assets" id="assets-bar"></span></div>
           </div>
           <div class="compare-row">
             <div class="compare-line">
               <span>Schulden</span>
-              <strong class="expense" id="liabilities-total">0,00 €</strong>
+              <strong id="liabilities-total">0,00 €</strong>
             </div>
-            <div class="compare-bar"><span class="expense-bg" id="liabilities-bar"></span></div>
+            <div class="compare-bar"><span class="bar-debts" id="liabilities-bar"></span></div>
           </div>
         </div>
       </div>
@@ -129,26 +125,37 @@
       <!-- Nur dieser Bereich scrollt (wenn etwas aufgeklappt ist) -->
       <div class="scroll-area">
         <div class="section-head">
-          <h2>Vermögenswerte <span class="head-hint">Assets</span></h2>
-          <span class="head-sum income" id="assets-head-sum"></span>
-          <button type="button" class="link-btn add-small" id="add-asset" aria-label="Vermögenswert hinzufügen">+ Neu</button>
+          <h2>Vermögenswerte</h2>
+          <button type="button" class="head-btn" id="transfer-btn" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></svg>
+            Überweisen
+          </button>
+          <button type="button" class="head-btn square" id="add-asset" aria-label="Vermögenswert hinzufügen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
         </div>
         <div class="card list" id="asset-list"></div>
 
         <div class="section-head">
-          <h2>Schulden <span class="head-hint">Liabilities</span></h2>
-          <span class="head-sum expense" id="liabilities-head-sum"></span>
-          <button type="button" class="link-btn add-small" id="add-liability" aria-label="Schuld hinzufügen">+ Neu</button>
+          <h2>Schulden</h2>
+          <button type="button" class="head-btn square" id="add-liability" aria-label="Schuld hinzufügen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
         </div>
         <div class="card list" id="liability-list"></div>
 
         <!-- Verteilung im Detail: aufklappbar -->
         <div class="card dist-card">
-          <button type="button" class="dist-toggle" id="dist-toggle" aria-expanded="false" aria-controls="wealth-legend">
+          <button type="button" class="dist-toggle" id="dist-toggle" aria-expanded="false" aria-controls="wealth-dist">
             <span>Verteilung</span>
             <span class="chev" aria-hidden="true"></span>
           </button>
-          <div class="dist-body" id="wealth-legend" hidden></div>
+          <div class="dist-body" id="wealth-dist" hidden>
+            <div class="donut-wrap">
+              <svg class="donut" id="wealth-donut" viewBox="0 0 42 42" aria-hidden="true"></svg>
+              <div class="donut-center">
+                <span class="muted small">Gesamt</span>
+                <strong id="wealth-donut-total">0,00 €</strong>
+              </div>
+            </div>
+            <div id="wealth-legend"></div>
+          </div>
         </div>
       </div>
     </section>
@@ -321,7 +328,7 @@
       <label class="field">
         <span class="label" id="account-amount-label">Betrag in €</span>
         <input type="text" id="account-amount" name="amount" inputmode="decimal" autocomplete="off" placeholder="0,00" class="amount-input">
-        <span class="muted small" id="account-amount-hint" hidden></span>
+        <span class="muted small" id="account-amount-hint" hidden>Wenn du den Betrag änderst, wird der Unterschied mit dem heutigen Datum im Verlauf gespeichert.</span>
       </label>
 
       <fieldset class="field">
@@ -337,6 +344,42 @@
   </dialog>
 
   <!-- ===== Schnell eine Ausgabe ins Budget eintragen ===== -->
+  <!-- ===== Überweisen: von einem Vermögenswert auf einen anderen Posten ===== -->
+  <dialog class="sheet" id="transfer-dialog">
+    <form id="transfer-form" novalidate>
+      <div class="sheet-head">
+        <button type="button" class="link-btn" id="transfer-cancel-btn">Abbrechen</button>
+        <h2>Überweisen</h2>
+        <button type="submit" class="link-btn strong">Sichern</button>
+      </div>
+
+      <label class="field">
+        <span class="label">Betrag in €</span>
+        <input type="text" id="transfer-amount" inputmode="decimal" autocomplete="off" placeholder="0,00" class="amount-input">
+      </label>
+      <label class="field">
+        <span class="label">Von</span>
+        <select id="transfer-from"></select>
+      </label>
+      <label class="field">
+        <span class="label">Nach</span>
+        <select id="transfer-to"></select>
+        <span class="muted small">Bei einer Schuld wird sie um den Betrag kleiner.</span>
+      </label>
+      <label class="field">
+        <span class="label">Notiz (optional)</span>
+        <input type="text" id="transfer-note" maxlength="200" autocomplete="off" placeholder="z. B. Geld eingezahlt">
+      </label>
+      <label class="field">
+        <span class="label">Datum</span>
+        <input type="date" id="transfer-date">
+      </label>
+
+      <p class="form-error" id="transfer-error" role="alert" hidden></p>
+      <button type="submit" class="btn primary">Überweisen</button>
+    </form>
+  </dialog>
+
   <!-- ===== Screenshots einlesen: erkannte Ausgaben prüfen und übernehmen ===== -->
   <dialog class="sheet" id="scan-dialog">
     <form id="scan-form" novalidate>

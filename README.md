@@ -3,6 +3,7 @@
 Eine kleine Web-App (PWA) für deine Finanzen.
 Die Startseite **Vermögen** zeigt, was du besitzt (Bargeld, Konto, Gutscheine …) und was du schuldest –
 mit Gesamtvermögen, zwei Vergleichsbalken und der Verteilung als Kreisdiagramm.
+Unter jedem Posten stehen die letzten Änderungen mit Datum. Mit **Überweisen** buchst du Geld von einem Posten auf einen anderen.
 Unter **Budget** planst du jeden Monat: Kategorien mit Monatsbudget, Ausgaben eintragen, Balken zeigen,
 wie viel noch übrig ist. Neue Monate übernehmen automatisch die Kategorien und Budgets des Vormonats.
 Unter **Einträge** erfasst du Einnahmen und Ausgaben und siehst die Summen des Monats.

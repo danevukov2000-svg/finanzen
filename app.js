@@ -6,7 +6,7 @@
    des Geräts gespeichert und verlassen das iPhone nie.
    ========================================================= */
 
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.4.0';
 const STORAGE_KEY = 'finanzen.daten.v1';
 const ACCOUNTS_KEY = 'finanzen.vermoegen.v1';
 const BUDGET_KEY = 'finanzen.budget.v1';
@@ -28,15 +28,41 @@ const CLAUDE_KEY_STORAGE = 'finanzen.claude.v1';   // nur auf diesem Gerät, nie
 const CLAUDE_MODEL = 'claude-opus-5-5';
 const MAX_SCREENSHOTS = 10;
 
+// Linien-Symbole (SVG-Pfade auf einem 24×24-Raster)
+const ICONS = {
+  cash: 'M3 6h18v12H3zM12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM6.5 9.5v.01M17.5 14.5v.01',
+  card: 'M3 5h18v14H3zM3 10h18M7 15h4',
+  coins: 'M5 7c0-1.7 3.1-3 7-3s7 1.3 7 3-3.1 3-7 3-7-1.3-7-3zM5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5',
+  gift: 'M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-2-4-6-4-5-1 .4 1 2 1 5 1zM12 7c2-4 6-4 5-1-.4 1-2 1-5 1z',
+  chart: 'M4 20h16M5 15l4-5 4 3 6-8M15 5h4v4',
+  box: 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8',
+  bank: 'M3 9l9-5 9 5zM5 9v8M10 9v8M14 9v8M19 9v8M3 20h18',
+  receipt: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
+  people: 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.3a3 3 0 0 1 0 5.4M17.5 14.5c2 .8 3.5 3 3.5 5.5',
+  home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z',
+  food: 'M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21v-7c-2 0-3-2-3-5s1-6 3-6z',
+  train: 'M6 4h12v12H6zM6 11h12M10 16l-2 4M14 16l2 4',
+  study: 'M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5',
+  work: 'M3 8h18v12H3zM9 8V4h6v4M3 13h18',
+  star: 'M12 4l2.4 5 5.6.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.6-.8z',
+  income: 'M12 4v12M7 11l5 5 5-5M4 20h16',
+  plus: 'M12 5v14M5 12h14',
+};
+function icon(name) {
+  const svg = svgEl('svg', { class: 'icon', viewBox: '0 0 24 24', 'aria-hidden': 'true' });
+  svg.append(svgEl('path', { d: ICONS[name] }));
+  return svg;
+}
+
 const CATEGORIES = {
-  Miete:     { icon: '🏠', color: '#4f6bed' },
-  Essen:     { icon: '🍽️', color: '#f0a020' },
-  Transport: { icon: '🚆', color: '#22b8cf' },
-  Studium:   { icon: '🎓', color: '#9b5de5' },
-  Business:  { icon: '💼', color: '#e64980' },
-  Freizeit:  { icon: '🎉', color: '#f76707' },
-  Sonstiges: { icon: '📦', color: '#868e96' },
-  Einnahmen: { icon: '💰', color: '#2f9e44' },
+  Miete:     { icon: 'home', color: '#4f6bed' },
+  Essen:     { icon: 'food', color: '#f0a020' },
+  Transport: { icon: 'train', color: '#22b8cf' },
+  Studium:   { icon: 'study', color: '#9b5de5' },
+  Business:  { icon: 'work', color: '#e64980' },
+  Freizeit:  { icon: 'star', color: '#f76707' },
+  Sonstiges: { icon: 'box', color: '#868e96' },
+  Einnahmen: { icon: 'income', color: '#2f9e44' },
 };
 const EXPENSE_CATEGORIES = ['Miete', 'Essen', 'Transport', 'Studium', 'Business', 'Freizeit', 'Sonstiges'];
 const INCOME_CATEGORIES = ['Einnahmen', 'Business', 'Sonstiges'];
@@ -44,18 +70,18 @@ const INCOME_CATEGORIES = ['Einnahmen', 'Business', 'Sonstiges'];
 /* ---------- Vermögen: Arten von Vermögenswerten und Schulden ---------- */
 const ACCOUNT_TYPES = {
   asset: {
-    Bargeld:    '💵',
-    Bankkonto:  '💳',
-    Sparen:     '🐷',
-    Gutschein:  '🎁',
-    Investment: '📈',
-    Sonstiges:  '📦',
+    Bargeld:    'cash',
+    Bankkonto:  'card',
+    Sparen:     'coins',
+    Gutschein:  'gift',
+    Investment: 'chart',
+    Sonstiges:  'box',
   },
   liability: {
-    Kredit:      '🏦',
-    Kreditkarte: '🧾',
-    Geliehen:    '🤝',
-    Sonstiges:   '📦',
+    Kredit:      'bank',
+    Kreditkarte: 'receipt',
+    Geliehen:    'people',
+    Sonstiges:   'box',
   },
 };
 // Farben für das Kreisdiagramm: Vermögenswerte Lila/Grün/Blau, Schulden Rot/Orange
@@ -151,11 +177,17 @@ function sanitizeHistoryItem(h) {
   const note = typeof h.note === 'string' ? h.note.trim().slice(0, 200) : '';
   const id = typeof h.id === 'string' && h.id ? h.id.slice(0, 64) : newId();
   const createdAt = Number.isFinite(h.createdAt) ? h.createdAt : Date.now();
-  return { id, date, amount, note, createdAt };
+  const item = { id, date, amount, note, createdAt };
+  // Überweisung: verweist auf den Gegeneintrag beim anderen Posten
+  const t = h.transfer;
+  if (t && typeof t.accountId === 'string' && typeof t.historyId === 'string') {
+    item.transfer = { accountId: t.accountId, historyId: t.historyId, out: t.out === true };
+  }
+  return item;
 }
 
 // Prüft einen Vermögenswert oder eine Schuld.
-// Datenmodell: { id, kind, name, type, startAmount, history: [...], updatedAt }
+// Datenmodell: { id, kind, name, type, startAmount, history: [...], createdAt, updatedAt }
 function sanitizeAccount(a) {
   if (!a || typeof a !== 'object') return null;
   const kind = a.kind === 'asset' || a.kind === 'liability' ? a.kind : null;
@@ -168,7 +200,8 @@ function sanitizeAccount(a) {
   const type = Object.hasOwn(ACCOUNT_TYPES[kind], a.type) ? a.type : 'Sonstiges';
   const id = typeof a.id === 'string' && a.id ? a.id.slice(0, 64) : newId();
   const updatedAt = Number.isFinite(a.updatedAt) ? a.updatedAt : Date.now();
-  return { id, kind, name: name || type, type, startAmount, history, updatedAt };
+  const createdAt = Number.isFinite(a.createdAt) ? a.createdAt : null;   // ältere Posten haben kein Anlegedatum
+  return { id, kind, name: name || type, type, startAmount, history, createdAt, updatedAt };
 }
 
 // Aktueller Betrag eines Postens = Startbetrag + Summe aller Verlaufseinträge.
@@ -354,7 +387,7 @@ function entryRow(entry, { showDate = true } = {}) {
   if (entry.note) subParts.push(entry.category);
   if (showDate) subParts.push(shortDayFormat.format(parseDateString(entry.date)));
   return el('button', { class: 'entry', type: 'button', onclick: () => openEditor(entry.id) },
-    el('span', { class: 'entry-icon', style: `background:${cat.color}26`, 'aria-hidden': 'true' }, cat.icon),
+    el('span', { class: 'entry-icon' }, icon(cat.icon)),
     el('span', { class: 'entry-main' },
       el('span', { class: 'entry-title', text: title }),
       subParts.length ? el('span', { class: 'entry-sub', text: subParts.join(' · ') }) : null,
@@ -477,7 +510,7 @@ function renderStats() {
       const share = value / sum;
       return el('div', { class: 'cat-row' },
         el('div', { class: 'cat-line' },
-          el('span', { 'aria-hidden': 'true' }, cat.icon),
+          el('span', { class: 'cat-icon' }, icon(cat.icon)),
           el('span', { class: 'name', text: name }),
           el('span', { class: 'amt', text: formatEuro(value) }),
           el('span', { class: 'pct', text: percentFormat.format(share) })),
@@ -560,23 +593,18 @@ function plusMinusEuro(v) {
   return (v > 0 ? '+ ' : '− ') + formatEuro(Math.abs(v));
 }
 
-// Ein Posten in der Liste: Kopfzeile (Name + aktueller Betrag) und darunter der Verlauf.
-function accountItem(account, total, color) {
-  const icon = ACCOUNT_TYPES[account.kind][account.type];
+// Ein Posten in der Liste: Symbol, Name, Betrag mit Anteil – und darunter die letzte Änderung.
+function accountItem(account, total, groupSum) {
   const isLiability = account.kind === 'liability';
-  const updated = shortDayFormat.format(new Date(account.updatedAt));
-  const sub = account.name === account.type ? `Stand ${updated}` : `${account.type} · Stand ${updated}`;
+  const share = groupSum > 0 && total > 0 ? total / groupSum : 0;
   const head = el('button', { class: 'entry', type: 'button', onclick: () => openAccountEditor(account.id) },
-    el('span', { class: 'entry-icon', style: `background:${color}26`, 'aria-hidden': 'true' }, icon),
-    el('span', { class: 'entry-main' },
-      el('span', { class: 'entry-title', text: account.name }),
-      el('span', { class: 'entry-sub', text: sub })),
-    el('span', {
-      class: `entry-amount ${isLiability ? 'expense-strong' : ''}`,
-      text: signedEuro(isLiability ? -total : total),
-    }),
+    el('span', { class: 'entry-icon' }, icon(ACCOUNT_TYPES[account.kind][account.type])),
+    el('span', { class: 'entry-main' }, el('span', { class: 'entry-title', text: account.name })),
+    el('span', { class: 'entry-side' },
+      el('span', { class: 'entry-amount', text: signedEuro(isLiability ? -total : total) }),
+      el('span', { class: 'entry-share', text: percentFormat.format(share) })),
   );
-  return el('div', { class: 'account', 'data-id': account.id }, head, historySection(account));
+  return el('div', { class: `account${isLiability ? ' debt' : ''}`, 'data-id': account.id }, head, historySection(account));
 }
 
 // Holt einen gerade aufgeklappten Bereich ins Bild (scrollt nur den Listenbereich, nie die Seite)
@@ -597,12 +625,15 @@ function focusEntryInput(key) {
 }
 
 // Klapp-Knopf ("› Verlauf  2 Einträge") und – wenn offen – der Inhalt aus body().
-function collapsibleList({ label, count, isOpen, onToggle, body }) {
+// summary (optional): eigener Inhalt für den Knopf statt Beschriftung und Anzahl.
+function collapsibleList({ label, count, summary = null, isOpen, onToggle, body }) {
   const toggle = el('button', { class: 'history-toggle', type: 'button', 'aria-expanded': String(isOpen), onclick: onToggle },
-    el('span', { class: 'chev', 'aria-hidden': 'true' }),
-    el('span', { text: label }),
+    summary,
+    // Vermögen: "+" zum Eintragen, sonst (und offen) der Klapp-Pfeil
+    summary && !isOpen ? icon('plus') : el('span', { class: 'chev', 'aria-hidden': 'true' }),
+    summary ? null : el('span', { text: label }),
     // Anzahl als kleine Zahl; das Wort "Einträge" nur für Bildschirmleser
-    count ? el('span', { class: 'count' }, String(count),
+    count && !summary ? el('span', { class: 'count' }, String(count),
       el('span', { class: 'sr-only', text: count === 1 ? ' Eintrag' : ' Einträge' })) : null,
   );
   if (!isOpen) return el('div', { class: 'history-wrap' }, toggle);
@@ -701,14 +732,45 @@ function quickEntryForm({
 }
 
 /* ---------- Verlauf eines Vermögenswerts oder einer Schuld ---------- */
+// Kurzes Datum: "Heute", "Gestern" oder "14.12.2026"
+function shortDayLabel(dateString) {
+  const label = dayLabel(dateString);
+  return label === 'Heute' || label === 'Gestern' ? label : shortDayFormat.format(parseDateString(dateString));
+}
+
+// Überschrift einer Änderung – bei Überweisungen "An Karte" bzw. "Von Cash" (plus Notiz)
+function historyTitle(item) {
+  if (!item.transfer) return item.note || 'Ohne Notiz';
+  const other = state.accounts.find((a) => a.id === item.transfer.accountId);
+  const title = other ? `${item.transfer.out ? 'An' : 'Von'} ${other.name}` : 'Überweisung';
+  return item.note ? `${title} · ${item.note}` : title;
+}
+
+// Gegeneintrag einer Überweisung (leer, falls der andere Posten gelöscht wurde)
+function transferPeer(item) {
+  if (!item || !item.transfer) return {};
+  const account = state.accounts.find((a) => a.id === item.transfer.accountId);
+  const peer = account && account.history.find((h) => h.id === item.transfer.historyId);
+  return peer ? { account, peer } : {};
+}
+
+// Inhalt des Klapp-Knopfs unter dem Posten: die letzte Änderung oder der Hinweis zum Eintragen
+function changesSummary(account, isOpen) {
+  if (isOpen) return el('span', { class: 'change-hint', text: 'Schließen' });
+  const [last] = [...account.history].sort(byNewest);
+  if (!last) return el('span', { class: 'change-hint', text: 'Änderung eintragen' });
+  return el('span', { class: 'change-line' },
+    el('span', { class: 'change-note', text: `${shortDayLabel(last.date)} · ${historyTitle(last)}` }),
+    el('span', { class: `change-amt ${last.amount > 0 ? 'pos' : 'neg'}`, text: plusMinusEuro(last.amount) }));
+}
+
 function historySection(account) {
   const isOpen = state.openHistory.has(account.id);
   const editing = state.editingHistory;
   const stopEditing = () => { state.editingHistory = null; renderWealth(); };
 
   return collapsibleList({
-    label: 'Verlauf',
-    count: account.history.length,
+    summary: changesSummary(account, isOpen),
     isOpen,
     onToggle: () => {
       if (isOpen) state.openHistory.delete(account.id);
@@ -727,7 +789,7 @@ function historySection(account) {
             onDelete: () => deleteHistoryItem(account.id, item.id),
           })
           : listRow({
-            title: item.note || 'Ohne Notiz',
+            title: historyTitle(item),
             sub: dayLabel(item.date),
             amountText: plusMinusEuro(item.amount),
             amountClass: item.amount > 0 ? 'pos' : 'neg',
@@ -738,10 +800,10 @@ function historySection(account) {
             },
           }));
       return [
-        quickEntryForm({ signed: true, focusKey: `acc-${account.id}`, onSave: (data) => addHistoryItem(account.id, data) }),
+        quickEntryForm({ signed: true, focusKey: `acc-${account.id}`, notePlaceholder: 'Was war das? z. B. Überweisung', onSave: (data) => addHistoryItem(account.id, data) }),
         el('div', { class: 'hist-list' },
           rows,
-          listRow({ title: 'Startbetrag', sub: 'Betrag beim Anlegen', amountText: formatEuro(account.startAmount), muted: true })),
+          listRow({ title: 'Startbetrag', sub: account.createdAt ? dayLabel(toDateString(new Date(account.createdAt))) : 'Betrag beim Anlegen', amountText: formatEuro(account.startAmount), muted: true })),
       ];
     },
   });
@@ -772,20 +834,98 @@ function addHistoryItem(accountId, data) {
 function updateHistoryItem(accountId, itemId, data) {
   const ok = changeHistory(accountId, (account) => {
     const item = account.history.find((h) => h.id === itemId);
-    if (item) Object.assign(item, data);
+    if (!item) return;
+    // Überweisung: die andere Seite mitändern. Wird das Vorzeichen gedreht, dreht sich auch die Richtung.
+    const { account: other, peer } = transferPeer(item);
+    const flipped = Math.sign(data.amount) !== Math.sign(item.amount);
+    if (peer) {
+      const factor = Math.sign(peer.amount) * Math.sign(item.amount);
+      Object.assign(peer, { date: data.date, note: data.note, amount: data.amount * factor });
+      if (flipped) peer.transfer.out = !peer.transfer.out;
+      other.updatedAt = Date.now();
+    }
+    if (item.transfer && flipped) item.transfer.out = !item.transfer.out;
+    Object.assign(item, data);
   });
   if (ok) toast('Änderung gespeichert');
 }
 
 function deleteHistoryItem(accountId, itemId) {
-  if (!confirm('Diesen Verlaufseintrag löschen?')) return;
+  const owner = state.accounts.find((a) => a.id === accountId);
+  const { account: other, peer } = transferPeer(owner && owner.history.find((h) => h.id === itemId));
+  if (!confirm(peer
+    ? `Diese Überweisung löschen? Der Eintrag bei „${other.name}“ wird ebenfalls gelöscht.`
+    : 'Diesen Verlaufseintrag löschen?')) return;
   const ok = changeHistory(accountId, (account) => {
+    if (peer) {
+      other.history = other.history.filter((h) => h.id !== peer.id);
+      other.updatedAt = Date.now();
+    }
     account.history = account.history.filter((h) => h.id !== itemId);
   });
   if (ok) toast('Eintrag gelöscht');
 }
 
+/* ---------- Überweisen: ein Vorgang, zwei verknüpfte Änderungen ---------- */
+const transferDialog = $('#transfer-dialog');
+
+function accountOption(account, selected) {
+  const total = accountTotal(account);
+  const text = `${account.name} (${signedEuro(account.kind === 'liability' ? -total : total)})`;
+  return el('option', { value: account.id, selected }, text);
+}
+
+// "Nach": alle Posten außer dem, von dem das Geld kommt
+function fillTransferTargets() {
+  const fromId = $('#transfer-from').value;
+  const previous = $('#transfer-to').value;
+  const targets = state.accounts.filter((a) => a.id !== fromId);
+  const group = (label, kind) => {
+    const list = targets.filter((a) => a.kind === kind);
+    return list.length ? el('optgroup', { label }, list.map((a) => accountOption(a, a.id === previous))) : null;
+  };
+  $('#transfer-to').replaceChildren(...[group('Vermögenswerte', 'asset'), group('Schulden', 'liability')].filter(Boolean));
+}
+
+function openTransferDialog() {
+  $('#transfer-form').reset();
+  $('#transfer-error').hidden = true;
+  $('#transfer-from').replaceChildren(...state.accounts.filter((a) => a.kind === 'asset').map((a) => accountOption(a, false)));
+  fillTransferTargets();
+  $('#transfer-date').value = todayString();
+  transferDialog.showModal();
+  transferDialog.scrollTop = 0;
+  $('#transfer-amount').focus();
+}
+
+function submitTransfer(event) {
+  event.preventDefault();
+  const showError = (message) => { $('#transfer-error').textContent = message; $('#transfer-error').hidden = false; };
+  const amount = parseAmount($('#transfer-amount').value);
+  if (!Number.isFinite(amount) || amount <= 0) { showError('Bitte einen gültigen Betrag eingeben, z. B. 100 oder 12,50.'); return; }
+  const date = $('#transfer-date').value;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { showError('Bitte ein Datum auswählen.'); return; }
+  const from = state.accounts.find((a) => a.id === $('#transfer-from').value);
+  const to = state.accounts.find((a) => a.id === $('#transfer-to').value);
+  if (!from || !to || from === to) { showError('Bitte zwei verschiedene Posten wählen.'); return; }
+
+  const note = $('#transfer-note').value.trim().slice(0, 200);
+  const createdAt = Date.now();
+  const outId = newId();
+  const inId = newId();
+  from.history.push({ id: outId, date, amount: -amount, note, createdAt, transfer: { accountId: to.id, historyId: inId, out: true } });
+  // Vermögenswert: wird mehr · Schuld: wird weniger
+  to.history.push({ id: inId, date, amount: to.kind === 'liability' ? -amount : amount, note, createdAt, transfer: { accountId: from.id, historyId: outId, out: false } });
+  from.updatedAt = createdAt;
+  to.updatedAt = createdAt;
+  if (!saveAccounts()) return;
+  transferDialog.close();
+  render();
+  toast(`${formatEuro(amount)} von „${from.name}“ an „${to.name}“`);
+}
+
 function renderWealth() {
+  $('#transfer-btn').hidden = state.accounts.length < 2 || !state.accounts.some((a) => a.kind === 'asset');
   // Aktuelle Beträge einmal berechnen und überall verwenden
   const withTotal = state.accounts.map((account) => ({ account, total: accountTotal(account) }));
   const byTotal = (a, b) => b.total - a.total;
@@ -800,9 +940,6 @@ function renderWealth() {
   netEl.classList.toggle('negative', net < 0);
   $('#assets-total').textContent = signedEuro(assetSum);
   $('#liabilities-total').textContent = signedEuro(liabilitySum);
-  // Summen auch direkt in den Abschnitts-Überschriften
-  $('#assets-head-sum').textContent = signedEuro(assetSum);
-  $('#liabilities-head-sum').textContent = signedEuro(liabilitySum);
 
   // Zwei Balken: der größere Betrag füllt die ganze Breite, der andere im Verhältnis dazu
   const biggest = Math.max(assetSum, liabilitySum, 0);
@@ -817,10 +954,10 @@ function renderWealth() {
   ];
 
   $('#asset-list').replaceChildren(...(assets.length
-    ? colored.filter((c) => c.account.kind === 'asset').map((c) => accountItem(c.account, c.total, c.color))
+    ? colored.filter((c) => c.account.kind === 'asset').map((c) => accountItem(c.account, c.total, assetSum))
     : [emptyState('Noch keine Vermögenswerte', 'Trag ein, was du besitzt – z. B. Bargeld zu Hause, dein Konto oder Gutscheine.')]));
   $('#liability-list').replaceChildren(...(liabilities.length
-    ? colored.filter((c) => c.account.kind === 'liability').map((c) => accountItem(c.account, c.total, c.color))
+    ? colored.filter((c) => c.account.kind === 'liability').map((c) => accountItem(c.account, c.total, liabilitySum))
     : [emptyState('Keine Schulden', 'Falls du Geld schuldest (Kredit, geliehenes Geld), kannst du es hier eintragen.')]));
 
   // Verteilung: Vermögenswerte und Schulden zusammen in einem Kreis
@@ -1833,7 +1970,7 @@ function renderCategoryPicker(type, selected) {
   $('#category-grid').replaceChildren(...cats.map((name) =>
     el('label', {},
       el('input', { type: 'radio', name: 'category', value: name, checked: name === chosen }),
-      el('span', {}, el('b', { 'aria-hidden': 'true' }, CATEGORIES[name].icon), name))));
+      el('span', {}, el('b', {}, icon(CATEGORIES[name].icon)), name))));
 }
 
 function defaultDate() {
@@ -1932,7 +2069,7 @@ function renderAccountTypePicker(kind, selected) {
   $('#account-type-grid').replaceChildren(...types.map((name) =>
     el('label', {},
       el('input', { type: 'radio', name: 'accountType', value: name, checked: name === chosen }),
-      el('span', {}, el('b', { 'aria-hidden': 'true' }, ACCOUNT_TYPES[kind][name]), name))));
+      el('span', {}, el('b', {}, icon(ACCOUNT_TYPES[kind][name])), name))));
 }
 
 function updateAccountTitle() {
@@ -1951,16 +2088,10 @@ function openAccountEditor(id, kind = 'asset') {
   accountForm.elements.kind.value = k;
   renderAccountTypePicker(k, account ? account.type : null);
   $('#account-name').value = account ? account.name : '';
-  $('#account-amount').value = account ? amountToInput(account.startAmount) : '';
-  // Bei Posten mit Verlauf ist das Feld der Startbetrag – der aktuelle Stand steht darunter
-  const hasHistory = account && account.history.length > 0;
-  $('#account-amount-label').textContent = hasHistory ? 'Startbetrag in €' : 'Betrag in €';
-  const hint = $('#account-amount-hint');
-  hint.hidden = !hasHistory;
-  if (hasHistory) {
-    hint.textContent = `Aktueller Stand mit Verlauf: ${signedEuro(accountTotal(account))}. `
-      + 'Änderungen trägst du am besten im Verlauf unter dem Posten ein.';
-  }
+  // Beim Bearbeiten steht hier der aktuelle Betrag. Eine Änderung landet mit Datum im Verlauf.
+  $('#account-amount').value = account ? amountToInput(accountTotal(account)) : '';
+  $('#account-amount-label').textContent = account ? 'Aktueller Betrag in €' : 'Betrag in €';
+  $('#account-amount-hint').hidden = !account;
   $('#account-delete-btn').hidden = !account;
   $('#account-error').hidden = true;
   updateAccountTitle();
@@ -1977,8 +2108,12 @@ function closeAccountEditor() {
 function submitAccount(event) {
   event.preventDefault();
   const errorBox = $('#account-error');
-  const amount = parseAmount($('#account-amount').value);
-  if (!Number.isFinite(amount) || amount < 0) {
+  const editing = state.accounts.find((a) => a.id === state.editingAccountId) || null;
+  const amountText = $('#account-amount').value;
+  // Betrag nicht angefasst? Dann bleibt er genau so (auch wenn er im Minus ist).
+  const untouched = !!editing && amountText === amountToInput(accountTotal(editing));
+  const amount = untouched ? accountTotal(editing) : parseAmount(amountText);
+  if (!untouched && (!Number.isFinite(amount) || amount < 0)) {
     errorBox.textContent = 'Bitte einen gültigen Betrag eingeben, z. B. 500 oder 99,90.';
     errorBox.hidden = false;
     $('#account-amount').focus();
@@ -1989,17 +2124,19 @@ function submitAccount(event) {
   const name = $('#account-name').value.trim().slice(0, 60) || type;
   const updatedAt = Date.now();
 
-  const wasEditing = !!state.editingAccountId;
-  if (wasEditing) {
-    const account = state.accounts.find((a) => a.id === state.editingAccountId);
-    // Der Verlauf bleibt erhalten, nur der Startbetrag ändert sich
-    Object.assign(account, { kind, name, startAmount: amount, type, updatedAt });
+  if (editing) {
+    // Neuer Betrag → der Unterschied wird als Änderung mit heutigem Datum festgehalten
+    const difference = amount - accountTotal(editing);
+    if (difference !== 0) {
+      editing.history.push({ id: newId(), date: todayString(), amount: difference, note: 'Betrag angepasst', createdAt: updatedAt });
+    }
+    Object.assign(editing, { kind, name, type, updatedAt });
   } else {
-    state.accounts.push({ id: newId(), kind, name, startAmount: amount, history: [], type, updatedAt });
+    state.accounts.push({ id: newId(), kind, name, startAmount: amount, history: [], type, createdAt: updatedAt, updatedAt });
   }
   if (!saveAccounts()) return;
   closeAccountEditor();
-  toast(wasEditing ? 'Änderung gespeichert' : 'Gespeichert');
+  toast(editing ? 'Änderung gespeichert' : 'Gespeichert');
   render();
 }
 
@@ -2095,6 +2232,12 @@ scanDialog.addEventListener('cancel', () => { if (scan.abort) scan.abort.abort()
 $('#claude-save').addEventListener('click', saveClaudeKey);
 $('#claude-key').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); saveClaudeKey(); } });
 $('#claude-remove').addEventListener('click', removeClaudeKey);
+// Überweisen
+$('#transfer-btn').addEventListener('click', openTransferDialog);
+$('#transfer-from').addEventListener('change', fillTransferTargets);
+$('#transfer-cancel-btn').addEventListener('click', () => transferDialog.close());
+$('#transfer-form').addEventListener('submit', submitTransfer);
+transferDialog.addEventListener('click', (e) => { if (e.target === transferDialog) transferDialog.close(); });
 $('#add-asset').addEventListener('click', () => openAccountEditor(null, 'asset'));
 $('#add-liability').addEventListener('click', () => openAccountEditor(null, 'liability'));
 $('#account-cancel-btn').addEventListener('click', closeAccountEditor);
@@ -2130,7 +2273,7 @@ $('#clear-btn').addEventListener('click', clearAll);
 
 // Vermögen: "Verteilung" auf- und zuklappen
 $('#dist-toggle').addEventListener('click', () => {
-  const legend = $('#wealth-legend');
+  const legend = $('#wealth-dist');
   legend.hidden = !legend.hidden;
   $('#dist-toggle').setAttribute('aria-expanded', String(!legend.hidden));
 });
